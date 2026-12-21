@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>З Днем народження!</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;display:flex;align-items:center;justify-content:center;overflow-x:hidden;
+  font-family:Caveat,cursive;color:#7a1648;text-align:center;
+  background:#fff0f6 linear-gradient(#f7cfe0 1px,transparent 1px) 0 0/28px 28px;
+  background-image:linear-gradient(#f7cfe0 1px,transparent 1px),linear-gradient(90deg,#f7cfe0 1px,transparent 1px)}
+canvas{position:fixed;inset:0;pointer-events:none}
+#stage{position:relative;z-index:1;padding:16px;width:min(560px,100%)}
+#heart{position:relative;width:100%;animation:beat 1.4s infinite}
+#heart svg{width:100%;display:block;filter:drop-shadow(0 12px 20px #e0508066)}
+#text{position:absolute;inset:14% 12% 30%;display:flex;align-items:center;justify-content:center;
+  color:#fff;font-size:clamp(30px,9vw,54px);line-height:1.1}
+@keyframes beat{0%,100%{transform:scale(1)}15%{transform:scale(1.04)}30%{transform:scale(1)}}
+.card{background:#fff;border:3px solid #ff6fa8;border-radius:24px;padding:20px;font-size:26px}
+.eq{font-size:36px;margin:12px 0}
+input,button{font:700 26px Caveat,cursive;border-radius:40px;padding:8px 22px;border:3px solid #e8437f;margin:5px}
+input{width:190px;text-align:center;color:#7a1648}
+button{background:#e8437f;color:#fff;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #7a1648}
+#msg{min-height:32px}
+.hide{display:none!important}
+.big{font-size:clamp(48px,15vw,90px);color:#e8437f;animation:beat 1.2s infinite}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<main id="stage">
+  <div id="heart">
+    <svg viewBox="0 0 200 180" aria-hidden="true"><path fill="#ff6fa8" d="M100 175C40 130 5 95 5 55C5 25 28 5 55 5C75 5 92 17 100 35C108 17 125 5 145 5C172 5 195 25 195 55C195 95 160 130 100 175Z"/></svg>
+    <div id="text" aria-live="polite">Happy birthday!</div>
+  </div>
+  <button id="next">Далі</button>
+  <div id="quiz" class="card hide">
+    <div id="title"></div>
+    <div class="eq" id="eq"></div>
+    <input id="ans" autocomplete="off" aria-label="Відповідь" placeholder="відповідь">
+    <button id="ok">Перевірити</button>
+    <div id="msg" aria-live="polite"></div>
+    <button id="help">Підказка</button>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const show = (id, on) => $(id).classList.toggle('hide', !on);
+
+const tasks = [
+  {title:'Розв’яжіть, щоб відкрити сюрприз', eq:'log₂x + log₂(x − 2) = 3',
+   ok:['4'], hint:'ОДЗ: x > 2. Тоді x(x − 2) = 8', done:greeting},
+  {title:'Ще одне завдання', eq:'f(x) = x³ − 3x²<br>f′(3) = ?',
+   ok:['9'], hint:'f′(x) = 3x² − 6x', done:party},
+  {title:'Фінал: розв’яжіть нерівність відносно i', eq:'9x − 7i > 3(3x − 7u)',
+   ok:['i<3u','loveyou','iloveyou','i<3you'], hint:'Розкрийте дужки, 9x скоротиться. При діленні на −7 знак змінюється', done:love}
+];
+let step = 0;
+
+function ask(){
+  const t = tasks[step];
+  $('title').innerHTML = t.title;
+  $('eq').innerHTML = t.eq;
+  $('ans').value = $('msg').textContent = '';
+  show('heart', false); show('next', false); show('quiz', true);
+}
+function check(){
+  const a = $('ans').value.toLowerCase().replace(/і/g,'i').replace(/х/g,'x')
+    .replace(/у/g,'u').replace(/\s|!/g,'').replace(/^(x|f'\(3\))=/,'');
+  if (tasks[step].ok.includes(a)) tasks[step++].done();
+  else $('msg').textContent = 'Майже! Спробуйте ще раз 💗';
+}
+function greeting(){
+  show('quiz', false); show('heart', true); show('next', true);
+  $('text').innerHTML = 'Ганно Іванівно,<br>з Днем народження!';
+}
+function party(){
+  show('quiz', false);
+  running = true;
+  loop();
+  setTimeout(() => { show('next', true); $('next').textContent = 'Останній приклад'; }, 9000);
+}
+function love(){
+  $('quiz').innerHTML = '<div>9x − 7i > 9x − 21u<br>−7i > −21u</div><div class="big">i &lt;3 u</div><div class="big">Love you!</div>';
+}
+$('next').onclick = ask;
+$('ok').onclick = check;
+$('ans').onkeydown = e => { if (e.key === 'Enter') check(); };
+$('help').onclick = () => $('msg').textContent = tasks[step].hint;
+
+/* Маленькі математичні сердечка */
+const c = $('c'), g = c.getContext('2d');
+const formulas = ['a²+b²=c²','e^(iπ)+1=0','sin²x+cos²x=1','r = 1 − sin θ','∫2x dx = x²+C',
+  'D = b²−4ac','lim sin x / x = 1','(x²+y²−1)³=x²y³','y = |x|','logₐ(bc)','V = ⁴⁄₃πr³','n!','π ≈ 3,14','Σ ♥ = ∞'];
+const colors = ['#e8437f','#ff6fa8','#b5179e','#d6336c','#7b2cbf'];
+let items = [], running = false;
+const rnd = (a,b) => a + Math.random()*(b-a);
+const pick = a => a[Math.floor(Math.random()*a.length)];
+
+function resize(){ c.width = innerWidth; c.height = innerHeight; }
+onresize = resize; resize();
+
+function point(t, s){
+  return [s*16*Math.sin(t)**3,
+    -s*(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))];
+}
+function path(s){
+  g.beginPath();
+  for (let t = 0; t < 6.3; t += .1) g.lineTo(...point(t, s));
+  g.closePath();
+}
+function make(y){
+  return {x:rnd(0,c.width), y, s:rnd(1.6,4), v:rnd(.5,1.6), type:Math.floor(rnd(0,5)),
+    color:pick(colors), f:pick(formulas), p:rnd(0,6)};
+}
+function draw(h){
+  const s = h.s;
+  g.save();
+  g.translate(h.x, h.y);
+  g.rotate(Math.sin(h.p)*.2);
+  g.strokeStyle = g.fillStyle = h.color;
+  g.lineWidth = 2;
+  g.textAlign = 'center';
+  if (h.type === 0){            // формула під рожевим серцем
+    path(s); g.fill();
+    g.font = '700 20px Caveat'; g.fillText(h.f, 0, s*17+20);
+  } else if (h.type === 1){     // графік на осях
+    g.globalAlpha = .4; g.beginPath();
+    g.moveTo(-s*20,0); g.lineTo(s*20,0); g.moveTo(0,-s*16); g.lineTo(0,s*20); g.stroke();
+    g.globalAlpha = 1; path(s); g.stroke();
+  } else if (h.type === 2){     // серце з символів
+    g.font = `700 ${s*4+4}px Caveat`;
+    const ch = ['π','∑','√','∞','∫'][formulas.indexOf(h.f) % 5];
+    for (let t = 0; t < 6.2; t += .39) g.fillText(ch, ...point(t, s));
+  } else if (h.type === 3){     // серце, заповнене синусоїдою
+    path(s); g.stroke(); g.clip(); g.beginPath();
+    for (let x = -s*17; x < s*17; x += 2) g.lineTo(x, Math.sin(x/s/1.2 + h.p*4)*s*7);
+    g.stroke();
+  } else {                      // вкладені серця + формула
+    for (let k = 1; k > .3; k -= .25){ path(s*k); g.stroke(); }
+    g.font = '700 18px Caveat'; g.fillText(h.f, 0, -s*15);
+  }
+  g.restore();
+}
+function loop(){
+  if (!running) return;
+  if (!items.length){
+    const n = Math.min(45, Math.max(18, c.width/28));
+    for (let i = 0; i < n; i++) items.push(make(rnd(0,c.height)));
+  }
+  g.clearRect(0, 0, c.width, c.height);
+  items.forEach((h,i) => {
+    h.y -= h.v; h.p += .012;
+    draw(h);
+    if (h.y < -100) items[i] = make(c.height + 100);
+  });
+  requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
